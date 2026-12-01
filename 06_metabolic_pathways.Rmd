@@ -108,6 +108,3 @@ Weak. In both bins minpath is 0, so MinPath dropped the pathway because the gene
 
 
 
-
-
-

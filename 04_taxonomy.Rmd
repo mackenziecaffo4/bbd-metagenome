@@ -1,7 +1,7 @@
 ---
 title: "BBD Metagenome: Taxonomy"
-author: "Your Name"
-date: "`r Sys.Date()`"
+author: "Mackenzie Caffo"
+date: "7/12/2026"
 output:
   github_document:
     html_preview: false
@@ -23,3 +23,41 @@ bash chunk. R chunks run from the top of the repository.
 -->
 
 Taxonomic classification of the most complete bins with GTDB-Tk. Commands for this step were run in `gtdbtk/`.
+
+## Step 6 
+Changing back directories 
+```{bash}
+cd ~/bbd-metagenome/gtdbtk
+```
+
+
+```{bash}
+while read bin;do echo $bin;done < ../checkm/bbd_topbins.txt
+```
+
+```{bash}
+while read bin;do echo "../metabat/bins_bbd/${bin}.fa";done < ../checkm/bbd_topbins.txt
+```
+
+```{bash}
+ls genomes
+```
+
+Running the batch 
+```{bash}
+sbatch run_gtdbtk.sh
+```
+
+```{bash}
+ls -l out/gtdbtk.bac120.summary.tsv
+```
+
+```{bash}
+cp out/gtdbtk.bac120.summary.tsv .
+```
+
+```{bash}
+cp /pvol/data/mg/bbd/gtdbtk/out/gtdbtk.bac120.summary.tsv .
+```
+
+
