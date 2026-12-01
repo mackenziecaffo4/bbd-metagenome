@@ -17,9 +17,55 @@ knitr::opts_hooks$set(engine = function(options) {
 })
 ```
 
-<!--
-Explain what this step does and why, and copy each command you ran into a
-bash chunk. R chunks run from the top of the repository.
--->
+
 
 Gene prediction and annotation of the most complete bins with Prokka. Commands for this step were run in `prokka/`.
+
+Prokka finds the genes in each bin and then assigns a putative name and
+function by comparing them to genes of known function. This works because
+genes that share a common ancestor (homologs) usually have similar functions.
+These annotations are the input for inferring metabolic pathways in the next step.
+
+```{bash}
+# move into the prokka working directory
+cd ~/bbd-metagenome/prokka
+```
+
+Before annotating every bin, I tested Prokka on one bin (`metabat.5`) to
+check it worked. This runs on the shared RStudio server, so I limited it to
+2 CPUs.
+```{bash}
+bin=metabat.5
+prokka --cpus 2 --outdir $bin --prefix $bin  ../metabat/bins_bbd/${bin}.fa
+```
+
+I listed the output folder to check the files were created.
+```{bash}
+ls metabat.5
+```
+
+The most useful file is `metabat.5.tsv`, a tab-separated table listing each
+gene with its inferred name, EC number, COG id and protein name (where
+available). [Other files include the predicted protein sequences (`.faa`),
+gene sequences (`.ffn`) and annotation in GFF format (`.gff`).]
+
+Once the test worked, I submitted a slurm job to annotate all of the bins
+listed in `bbd_topbins.txt`, since this is too computationally intensive to
+run on the shared server.
+```{bash}
+sbatch run_prokka.sh
+```
+
+The slurm log is expected to show a message that the `metabat.5` folder
+already exists, because Prokka skips the bin I had already annotated in the
+test run.
+
+
+
+
+
+
+
+
+
+
