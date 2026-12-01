@@ -1,7 +1,7 @@
 ---
 title: "BBD Metagenome: Metabolic Pathways"
-author: "Your Name"
-date: "`r Sys.Date()`"
+author: "Mackenzie Caffo"
+date: "07/12/2026"
 output:
   github_document:
     html_preview: false
@@ -17,9 +17,97 @@ knitr::opts_hooks$set(engine = function(options) {
 })
 ```
 
-<!--
-Explain what this step does and why, and copy each command you ran into a
-bash chunk. R chunks run from the top of the repository.
--->
 
 Metabolic pathways inferred from the Prokka annotations with MinPath. Commands for this step were run in `minpath/`.
+
+MinPath takes the functional annotations of individual genes (here, EC numbers) and infers which broader biochemical pathways are present. It uses parsimony: it finds the minimal set of pathways that can explain all of the annotated genes. This is only one approach to inferring pathways, so the results are evidence for a pathway rather than proof.
+
+```{bash}
+# move into the minpath working directory
+cd ~/bbd-metagenome/minpath
+```
+
+I used the bin `metabat.5` to work out how to build the input. First I looked at the Prokka output for this bin. It is a tab-separated table with a row per gene, giving its ID, gene name, EC number, COG id and protein name where annotated. Many genes are "hypothetical protein" with no annotation.
+```{bash}
+head ../prokka/metabat.5/metabat.5.tsv
+```
+
+MinPath only needs a unique ID for each gene (column 1) and its EC number (column 5). I built the command up in steps, testing on the first few lines with `head`. First I printed just those two columns.
+```{bash}
+head ../prokka/metabat.5/metabat.5.tsv | awk -F '\t' '{print $1,$5}'
+```
+
+Next I kept only genes that have an EC number, made the output tab separated, and removed the header line.
+```{bash}
+head ../prokka/metabat.5/metabat.5.tsv | awk -F '\t' '$5{OFS="\t";print $1,$5}' | grep -v '^locus'
+```
+
+Once this looked right, I replaced `head` with `cat` to process every gene in the file.
+```{bash}
+cat ../prokka/metabat.5/metabat.5.tsv | awk -F '\t' '$5{OFS="\t";print $1,$5}' | grep -v '^locus'
+```
+
+Finally I saved the output to a file, which is the input for MinPath.
+```{bash}
+cat ../prokka/metabat.5/metabat.5.tsv | awk -F '\t' '$5{OFS="\t";print $1,$5}' | grep -v '^locus' > metabat.5.ec
+```
+
+```{bash}
+minpath -ec metabat.5.ec -report metabat.5.ec.report -details metabat.5.ec.details
+```
+
+```{bash}
+head metabat.5.ec.report 
+```
+
+```{bash}
+tail ../prokka/slurm-743.out
+```
+
+```{bash}
+while read bin;do 
+  cat ../prokka/$bin/${bin}.tsv | awk -F '\t' '$5{printf("%s\t%s\n", $1,$5)}' | grep -v '^locus' > ${bin}.ec 
+done < ../checkm/bbd_topbins.txt
+```
+
+```{bash}
+while read bin;do 
+  minpath -ec ${bin}.ec -report ${bin}.ec.report -details ${bin}.ec.details
+done < ../checkm/bbd_topbins.txt
+```
+
+```{bash}
+grep 'PWY-101' *.ec.report
+```
+Question 4.1 
+
+1. How many bins contain at least one gene from this pathway? 
+Four: contig_328, metabat.26, metabat.28 and metabat.3. 
+
+2. Which bin has all of the genes? 
+metabat.26. It has fam-found 4 out of fam0 4, so all four gene families are present. The others have only one.
+
+3. For which bins does minpath keep the pathway (minpath 1)? 
+metabat.26 and metabat.3. For contig_328 and metabat.28, minpath 0 means MinPath thinks their single gene is better explained by other pathways, so the evidence for photosynthesis in those bins is weak.
+
+```{bash}
+grep 'metabat.26' ../gtdbtk/gtdbtk.bac120.summary.tsv
+```
+
+Question 4.2 
+1. How many bins contain PWY-5360? 
+Two: metabat.40 and metabat.62.
+
+2.What order do they belong to? Are they in the same family? 
+Both are in the order Campylobacterales (class Campylobacteria, phylum Campylobacterota), but they are in different families:metabat.40 is in the family Arcobacteraceae (genus Halarcobacter), metabat.62 is in the family Sulfurospirillaceae (genus Sulfurospirillum_A).
+Neither is Desulfovibrio, the group the workshop nominally expects for sulfate reduction.
+
+3.How strong is the evidence that these bins really have this pathway?
+Weak. In both bins minpath is 0, so MinPath dropped the pathway because the genes found are better explained by other pathways. Both also have fam-found 1 out of fam0 3, so only one of the three gene families was found. naive 1 only means at least one gene matched.
+
+
+
+
+
+
+
