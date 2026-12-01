@@ -1,7 +1,7 @@
 ---
 title: "BBD Metagenome: Taxonomy"
 author: "Mackenzie Caffo"
-date: "7/12/2026"
+date: "07/12/2026"
 output:
   github_document:
     html_preview: false
@@ -17,10 +17,9 @@ knitr::opts_hooks$set(engine = function(options) {
 })
 ```
 
-<!--
-Explain what this step does and why, and copy each command you ran into a
-bash chunk. R chunks run from the top of the repository.
--->
+Taxonomic classification of the most complete bins with GTDB-Tk. Commands for this step were run in `gtdbtk/`.
+
+GTDB-Tk assigns each bin a taxonomy by finding marker genes in the genome and placing it in a reference tree of bacterial genomes (the Genome Taxonomy Database). This tells us who is in the black band disease community, which I later cross-reference with the metabolic pathways found in each bin.
 
 Taxonomic classification of the most complete bins with GTDB-Tk. Commands for this step were run in `gtdbtk/`.
 
@@ -31,27 +30,32 @@ cd ~/bbd-metagenome/gtdbtk
 ```
 
 
+I wanted to copy each of the top bins (listed in `bbd_topbins.txt`, from Step 5) into the `genomes` folder. I built the command up in steps. First I checked the loop by printing each bin name.
 ```{bash}
 while read bin;do echo $bin;done < ../checkm/bbd_topbins.txt
 ```
 
+Then I turned each bin name into the path of its fasta file by adding the folder at the start and `.fa` at the end.
 ```{bash}
 while read bin;do echo "../metabat/bins_bbd/${bin}.fa";done < ../checkm/bbd_topbins.txt
 ```
 
+I checked that the `genomes` folder contained one file per bin.
 ```{bash}
 ls genomes
 ```
 
-Running the batch 
+GTDB-Tk needs a lot of memory, so I submitted it as a slurm job using the script `run_gtdbtk.sh` rather than running it on the shared server.
 ```{bash}
 sbatch run_gtdbtk.sh
 ```
 
+When the job finished, I checked that it had produced a summary of the classifications.
 ```{bash}
 ls -l out/gtdbtk.bac120.summary.tsv
 ```
 
+I copied the summary up into the `gtdbtk` folder so that git can track it, since git ignores everything inside `out/`.
 ```{bash}
 cp out/gtdbtk.bac120.summary.tsv .
 ```
